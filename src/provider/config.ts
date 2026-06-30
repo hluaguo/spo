@@ -9,6 +9,7 @@ export interface ProviderConfig {
   provider: "openai" | "anthropic" | "openai-compatible"
   apiKey: string
   baseUrl: string
+  model: string
 }
 
 export function ensureSpoDir(): void {

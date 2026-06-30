@@ -23,14 +23,14 @@ describe("Provider config", () => {
   })
 
   it("saveConfig writes and loadConfig reads back", () => {
-    const config = { provider: "openai", apiKey: "sk-test", baseUrl: "" }
+    const config = { provider: "openai", apiKey: "sk-test", baseUrl: "", model: "" }
     saveConfig(config)
     const loaded = loadConfig()
     expect(loaded).toEqual(config)
   })
 
   it("getProvider returns config values", () => {
-    const config = { provider: "anthropic", apiKey: "sk-ant-test", baseUrl: "" }
+    const config = { provider: "anthropic", apiKey: "sk-ant-test", baseUrl: "", model: "" }
     saveConfig(config)
     const result = getProvider()
     expect(result?.provider).toBe("anthropic")
