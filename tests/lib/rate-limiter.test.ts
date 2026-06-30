@@ -24,4 +24,37 @@ describe("RateLimiter", () => {
     await Promise.all(promises)
     expect(count).toBe(20)
   })
+
+  it("handles error propagation", async () => {
+    const limiter = new RateLimiter(5)
+    const err = new Error("test error")
+    await expect(limiter.acquire(async () => { throw err })).rejects.toThrow("test error")
+  })
+
+  it("supports setMaxConcurrent", async () => {
+    const limiter = new RateLimiter(5)
+    limiter.setMaxConcurrent(1)
+    let concurrent = 0
+    let maxConcurrent = 0
+    const task = async () => {
+      concurrent++
+      maxConcurrent = Math.max(maxConcurrent, concurrent)
+      await new Promise((r) => setTimeout(r, 30))
+      concurrent--
+    }
+    const promises = Array.from({ length: 5 }, () => limiter.acquire(task))
+    await Promise.all(promises)
+    expect(maxConcurrent).toBe(1)
+  })
+
+  it("serializes with concurrency of 1", async () => {
+    const limiter = new RateLimiter(1)
+    const order: number[] = []
+    const task = async (n: number) => {
+      await new Promise((r) => setTimeout(r, 10))
+      order.push(n)
+    }
+    await Promise.all([1, 2, 3].map((n) => limiter.acquire(() => task(n))))
+    expect(order).toEqual([1, 2, 3])
+  })
 })

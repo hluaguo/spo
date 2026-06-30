@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 import fs from "node:fs"
-import path from "node:path"
 import { parseArgs } from "./cli/commands"
 import { rateLimiter } from "./lib/llm"
 import { WorldManager } from "./world/manager"
@@ -53,8 +52,7 @@ async function main() {
       break
     }
     case "provider-set": {
-      // args = ["set", type, keyOrUrl, extraKey?, model?]
-      const [, type, keyOrUrl, extraKey, modelArg] = options.args
+      const [type, keyOrUrl, extraKey, modelArg] = options.args
       if (!type || !keyOrUrl) {
         logger.error("Usage: spo provider set <openai|anthropic|openai-compatible> <api-key> [base-url] [model]")
         process.exit(1)
