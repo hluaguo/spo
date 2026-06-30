@@ -14,5 +14,15 @@ export declare class WorldManager {
     addP(worldId: string, p: P): void;
     removeP(worldId: string, pId: string): void;
     addEvent(worldId: string, event: Event): void;
+    saveCheckpoint(world: World, round: number): void;
+    loadCheckpoint(worldId: string, round: number): World | null;
+    saveResults(worldId: string, results: any[]): void;
+    loadResults(worldId: string): any[];
+    listCheckpoints(worldId: string): {
+        round: number;
+        filePath: string;
+        created: number;
+        topic: string;
+    }[];
     delete(id: string): void;
 }

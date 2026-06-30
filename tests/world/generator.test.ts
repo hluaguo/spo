@@ -1,9 +1,42 @@
-import { describe, expect, it } from "vitest"
-import { loadConfig } from "../../src/provider/config"
+import { describe, expect, it, vi } from "vitest"
 
-const describeIf = loadConfig() ? describe : describe.skip
+vi.mock("../../src/lib/llm", () => {
+  return {
+    callLLMWithTool: vi.fn().mockImplementation(async (system, prompt, toolName, toolDescription, schema) => {
+      if (toolName === "createWorld") {
+        return {
+          name: "Mock Future City",
+          description: "A mockup futuristic city state.",
+          history: "Mock backstory history.",
+          districts: [
+            { id: "d1", name: "District 1", description: "First District" },
+            { id: "d2", name: "District 2", description: "Second District" },
+            { id: "d3", name: "District 3", description: "Third District" },
+          ],
+          groups: [
+            { id: "g1", name: "Group 1", description: "First Group" },
+            { id: "g2", name: "Group 2", description: "Second Group" },
+            { id: "g3", name: "Group 3", description: "Third Group" },
+          ],
+        }
+      }
+      if (toolName === "createAgents") {
+        return [
+          {
+            name: "Mock Agent 1",
+            role: "reactor",
+            personality: "A mock personality.",
+            perspective: "A mock perspective.",
+            behavior: "A mock behavior.",
+          },
+        ]
+      }
+      return {}
+    }),
+  }
+})
 
-describeIf("generateWorld (requires LLM)", () => {
+describe("generateWorld", () => {
   it("generates a world from description", async () => {
     const { generateWorld } = await import("../../src/world/generator")
     const { WorldManager } = await import("../../src/world/manager")

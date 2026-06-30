@@ -22,12 +22,16 @@ describe("getScale", () => {
 })
 
 describe("World presets", () => {
-  it("lists available presets", () => {
+  it("lists 4 available presets", () => {
     const presets = listPresets()
-    expect(presets.length).toBeGreaterThan(0)
+    expect(presets).toHaveLength(4)
+    expect(presets).toContain("Small Town USA")
+    expect(presets).toContain("Tech Hub City")
+    expect(presets).toContain("SU")
+    expect(presets).toContain("Anihc")
   })
 
-  it("returns preset with correct structure and default scale (medium = 9 Ps)", () => {
+  it("returns Small Town USA preset with correct structure (medium = 9 Ps)", () => {
     const preset = getPreset("small-town")
     expect(preset).toBeTruthy()
     expect(preset!.name).toBe("Small Town USA")
@@ -46,5 +50,32 @@ describe("World presets", () => {
     const preset = getPreset("small-town", "large")
     expect(preset).toBeTruthy()
     expect(preset!.ps).toHaveLength(15)
+  })
+
+  it("returns SU preset with correct structure (50 diverse Ps)", () => {
+    const preset = getPreset("su")
+    expect(preset).toBeTruthy()
+    expect(preset!.name).toBe("SU")
+    expect(preset!.districts).toHaveLength(5)
+    expect(preset!.groups).toHaveLength(5)
+    expect(preset!.ps).toHaveLength(50)
+  })
+
+  it("returns Anihc preset with correct structure (50 diverse Ps)", () => {
+    const preset = getPreset("anihc")
+    expect(preset).toBeTruthy()
+    expect(preset!.name).toBe("Anihc")
+    expect(preset!.districts).toHaveLength(5)
+    expect(preset!.groups).toHaveLength(5)
+    expect(preset!.ps).toHaveLength(50)
+  })
+
+  it("SU and Anihc presets have unique IDs across all Ps", () => {
+    const su = getPreset("su")!
+    const anihc = getPreset("anihc")!
+    const suIds = su.ps.map((p) => p.id)
+    const anihcIds = anihc.ps.map((p) => p.id)
+    const allIds = [...suIds, ...anihcIds]
+    expect(new Set(allIds).size).toBe(allIds.length)
   })
 })

@@ -8,6 +8,7 @@ export interface CLIOptions {
   outPath?: string
   concurrency: number
   scale?: string
+  tui?: boolean
   args: string[]
 }
 
@@ -25,7 +26,19 @@ function parseConcurrency(argv: string[]): number {
 }
 
 export function parseArgs(argv: string[]): CLIOptions {
-  const [cmd, ...rest] = argv
+  const tui = argv.includes("--tui")
+  const cleanArgv = argv.filter((arg) => arg !== "--tui")
+  const [cmd, ...rest] = cleanArgv
+
+  if (tui && (!cmd || cmd.startsWith("-"))) {
+    return {
+      command: "run",
+      rounds: 1,
+      concurrency: parseConcurrency(cleanArgv),
+      tui,
+      args: [],
+    }
+  }
 
   // Handle default "spo <world> <event> <rounds>" before commander
   // (can't rely on commander for this since event is multi-word)
@@ -36,7 +49,16 @@ export function parseArgs(argv: string[]): CLIOptions {
     // Check for --out flag
     const outIdx = rest.indexOf("--out")
     const outPath = outIdx !== -1 && outIdx + 1 < rest.length ? rest[outIdx + 1] : undefined
-    return { command: "run", world: cmd, event, rounds, outPath, concurrency: parseConcurrency(argv), args: [cmd, event, roundsArg || "1"] }
+    return {
+      command: "run",
+      world: cmd,
+      event: event === "" ? undefined : event,
+      rounds,
+      outPath,
+      concurrency: parseConcurrency(cleanArgv),
+      tui,
+      args: [cmd, event, roundsArg || "1"],
+    }
   }
 
   const program = new Command()

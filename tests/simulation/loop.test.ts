@@ -1,9 +1,38 @@
-import { describe, it, expect } from "vitest"
+import { describe, it, expect, vi } from "vitest"
 import { Simulation } from "../../src/simulation/loop"
 import { WorldManager } from "../../src/world/manager"
 import fs from "node:fs"
 import path from "node:path"
 import os from "node:os"
+
+vi.mock("../../src/lib/llm", () => {
+  return {
+    rateLimiter: {
+      setMaxConcurrent: vi.fn(),
+      acquire: vi.fn((fn) => fn()),
+    },
+    callLLM: vi.fn().mockImplementation(async (system, prompt) => {
+      if (system.includes("simulation director")) {
+        return JSON.stringify(["p-1"])
+      }
+      if (system.includes("discussion moderator")) {
+        return JSON.stringify([
+          { id: "m-1", from: "p-1", to: "p-1", type: "rebuttal", content: "mock debate response" }
+        ])
+      }
+      if (prompt.includes("Has any of your positions changed?")) {
+        return JSON.stringify([
+          { topic: "New tax policy announced", position: "Support", confidence: 0.8 }
+        ])
+      }
+      if (system.includes("impartial reporter")) {
+        return "Mocked round summary"
+      }
+      return "Mocked response"
+    }),
+    callLLMWithTool: vi.fn(),
+  }
+})
 
 describe("Simulation", () => {
   it("runs a full simulation loop", async () => {

@@ -62,7 +62,7 @@ export class WorldManager {
   list(): { id: string; name: string; created: number; pCount: number }[] {
     this.ensureDir()
     const dir = worldsDir()
-    const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json"))
+    const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json") && !f.includes("-week-") && !f.endsWith("-results.json"))
     return files.map((f) => {
       const data = JSON.parse(fs.readFileSync(path.join(dir, f), "utf-8"))
       return { id: data.id, name: data.name, created: data.created, pCount: data.ps.length }
@@ -90,10 +90,75 @@ export class WorldManager {
     this.save(world)
   }
 
+  saveCheckpoint(world: World, round: number): void {
+    this.ensureDir()
+    const filePath = path.join(worldsDir(), `${world.id}-week-${round}.json`)
+    fs.writeFileSync(filePath, JSON.stringify(world, null, 2), "utf-8")
+  }
+
+  loadCheckpoint(worldId: string, round: number): World | null {
+    try {
+      const filePath = path.join(worldsDir(), `${worldId}-week-${round}.json`)
+      const data = fs.readFileSync(filePath, "utf-8")
+      const world = JSON.parse(data) as World
+      return world
+    } catch {
+      return null
+    }
+  }
+
+  saveResults(worldId: string, results: any[]): void {
+    this.ensureDir()
+    const filePath = path.join(worldsDir(), `${worldId}-results.json`)
+    fs.writeFileSync(filePath, JSON.stringify(results, null, 2), "utf-8")
+  }
+
+  loadResults(worldId: string): any[] {
+    try {
+      const filePath = path.join(worldsDir(), `${worldId}-results.json`)
+      if (!fs.existsSync(filePath)) return []
+      const data = fs.readFileSync(filePath, "utf-8")
+      return JSON.parse(data) as any[]
+    } catch {
+      return []
+    }
+  }
+
+  listCheckpoints(worldId: string): { round: number; filePath: string; created: number; topic: string }[] {
+    this.ensureDir()
+    const dir = worldsDir()
+    const files = fs.readdirSync(dir).filter((f) => f.startsWith(`${worldId}-week-`) && f.endsWith(".json"))
+    const results = files.map((f) => {
+      const filePath = path.join(dir, f)
+      const data = JSON.parse(fs.readFileSync(filePath, "utf-8")) as World
+      const roundStr = f.replace(`${worldId}-week-`, "").replace(".json", "")
+      const round = parseInt(roundStr, 10)
+      return {
+        round,
+        filePath,
+        created: data.created || Date.now(),
+        topic: data.activeTopics[0] || "Initial State"
+      }
+    })
+    results.sort((a, b) => a.round - b.round)
+    return results
+  }
+
   delete(id: string): void {
     const filePath = this.filePath(id)
     if (fs.existsSync(filePath)) {
       fs.unlinkSync(filePath)
+    }
+    const resultsPath = path.join(worldsDir(), `${id}-results.json`)
+    if (fs.existsSync(resultsPath)) {
+      fs.unlinkSync(resultsPath)
+    }
+    // Clean up any checkpoints too
+    this.ensureDir()
+    const dir = worldsDir()
+    const files = fs.readdirSync(dir).filter((f) => f.startsWith(`${id}-week-`) && f.endsWith(".json"))
+    for (const f of files) {
+      fs.unlinkSync(path.join(dir, f))
     }
   }
 }

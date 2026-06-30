@@ -3,7 +3,12 @@ import path from "node:path"
 import os from "node:os"
 
 const SPO_DIR = path.join(os.homedir(), ".spo")
-export const CONFIG_PATH = process.env.SPO_CONFIG_PATH || path.join(SPO_DIR, "config.json")
+
+export function getConfigPath(): string {
+  return process.env.SPO_CONFIG_PATH || path.join(SPO_DIR, "config.json")
+}
+
+export const CONFIG_PATH = getConfigPath()
 
 export interface ProviderConfig {
   provider: "openai" | "anthropic" | "openai-compatible"
@@ -13,19 +18,20 @@ export interface ProviderConfig {
 }
 
 export function ensureSpoDir(): void {
-  if (!fs.existsSync(SPO_DIR)) {
-    fs.mkdirSync(SPO_DIR, { recursive: true })
+  const dir = path.dirname(getConfigPath())
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true })
   }
 }
 
 export function saveConfig(config: ProviderConfig): void {
   ensureSpoDir()
-  fs.writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2), "utf-8")
+  fs.writeFileSync(getConfigPath(), JSON.stringify(config, null, 2), "utf-8")
 }
 
 export function loadConfig(): ProviderConfig | null {
   try {
-    const data = fs.readFileSync(CONFIG_PATH, "utf-8")
+    const data = fs.readFileSync(getConfigPath(), "utf-8")
     return JSON.parse(data) as ProviderConfig
   } catch {
     return null

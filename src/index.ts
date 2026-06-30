@@ -10,6 +10,7 @@ import { Simulation } from "./simulation/loop"
 import { saveConfig, loadConfig } from "./provider/config"
 import { logger } from "./lib/logger"
 import type { ProviderConfig } from "./provider/config"
+import { startTUI } from "./tui"
 
 async function main() {
   const argv = process.argv.slice(2)
@@ -103,12 +104,23 @@ async function main() {
         logger.error("No LLM provider configured. Run `spo provider set` first.")
         process.exit(1)
       }
-      const world = manager.load(options.world!)
+      if (options.tui) {
+        const worldId = options.world || null
+        await startTUI(worldId, options.event || null)
+        break
+      }
+
+      if (!options.world) {
+        logger.error("Usage: spo <world-id> <event-topic> <rounds>")
+        process.exit(1)
+      }
+      const world = manager.load(options.world)
       if (!world) { logger.error(`World "${options.world}" not found`); process.exit(1) }
       if (world.ps.length === 0) {
         logger.error(`World "${options.world}" has no Ps. Add Ps first or use --generate.`)
         process.exit(1)
       }
+
       const sim = new Simulation(manager)
       logger.start(`Running ${options.rounds} round(s) on "${world.name}"...`)
       const results = await sim.run(world.id, options.event!, options.rounds)

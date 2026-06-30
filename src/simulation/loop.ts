@@ -55,6 +55,7 @@ export class Simulation {
       })
     }
 
+    const startRound = this.manager.loadResults(worldId).length
     const results: RoundResult[] = []
 
     for (let i = 0; i < rounds; i++) {
@@ -91,11 +92,21 @@ export class Simulation {
             return `${id}: allies=[${allies.join(",")}] rivals=[${rivals.join(",")}]`
           }).join("\n")
           const response = await callLLM(
-            "You are a discussion moderator. Given these opinions and relationship contexts, generate debate responses between agents. Return a JSON array of messages.",
+            "You are a discussion moderator. Given these opinions and relationship contexts, generate debate responses between agents. Return a JSON array of messages, each having the keys: id, from, to, type (opinion|rebuttal|proposal|challenge|support|question), content.",
             `${pContexts}\n${JSON.stringify(ctx.opinions)}`,
           )
           try {
-            return JSON.parse(response) as P2PMessage[]
+            const parsed = JSON.parse(response) as any[]
+            return parsed.map((m, idx) => {
+              const from = m.from || m.sender || m.senderId || m.fromId || ""
+              const to = m.to || m.receiver || m.recipient || m.target || ""
+              const type = m.type || m.messageType || "rebuttal"
+              const content = m.content || m.message || m.text || m.body || ""
+              const id = m.id || `m-${Date.now()}-${idx}`
+              const context = m.context || event.id
+              const timestamp = m.timestamp || Date.now()
+              return { id, from, to, type, content, context, timestamp }
+            }) as P2PMessage[]
           } catch {
             return []
           }
@@ -163,10 +174,17 @@ export class Simulation {
       world.history = summary
       world.activeTopics = [eventInput.slice(0, 50)]
 
-      results.push({ round: i + 1, opinions, messages: allMessages, summary })
+      results.push({ round: startRound + i + 1, opinions, messages: allMessages, summary })
     }
 
     this.manager.save(world)
+    try {
+      const existingResults = this.manager.loadResults(worldId)
+      const nextResults = [...existingResults, ...results]
+      this.manager.saveResults(worldId, nextResults)
+    } catch {
+      // ignore
+    }
     return results
   }
 }

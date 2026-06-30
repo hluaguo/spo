@@ -107,4 +107,47 @@ describe("WorldManager", () => {
     expect(loaded!.ps[0].stances[0].position).toBe("opposes tax increase")
     expect(loaded!.ps[0].stances[0].confidence).toBe(0.5)
   })
+
+  it("saves, loads, and lists checkpoints", () => {
+    const world = manager.create("Checkpoint Test")
+    manager.saveCheckpoint(world, 1)
+
+    const list = manager.listCheckpoints(world.id)
+    expect(list).toHaveLength(1)
+    expect(list[0].round).toBe(1)
+
+    const loaded = manager.loadCheckpoint(world.id, 1)
+    expect(loaded).not.toBeNull()
+    expect(loaded?.name).toBe("Checkpoint Test")
+  })
+
+  it("saves, loads, and cleans up results", () => {
+    const world = manager.create("Results Test")
+    const mockResults = [
+      { round: 1, opinions: [], messages: [], summary: "Summary Week 1" }
+    ]
+    manager.saveResults(world.id, mockResults)
+
+    const loaded = manager.loadResults(world.id)
+    expect(loaded).toHaveLength(1)
+    expect(loaded[0].summary).toBe("Summary Week 1")
+
+    manager.delete(world.id)
+    expect(manager.loadResults(world.id)).toHaveLength(0)
+  })
+
+  it("lists only main worlds and filters out checkpoints/results files", () => {
+    manager.create("Main World A")
+    const world = manager.create("Main World B")
+    
+    // Create dummy checkpoint and results files
+    fs.writeFileSync(path.join(testDir, `${world.id}-week-1.json`), "{}")
+    fs.writeFileSync(path.join(testDir, `${world.id}-results.json`), "{}")
+
+    const list = manager.list()
+    expect(list).toHaveLength(2)
+    const names = list.map((w) => w.name)
+    expect(names).toContain("Main World A")
+    expect(names).toContain("Main World B")
+  })
 })
