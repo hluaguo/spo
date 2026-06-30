@@ -67,12 +67,16 @@ function resolveRole(key: string): string {
   return key
 }
 
+function promptName(name: string): string {
+  return name.toLowerCase().replace(/\s+/g, "-")
+}
+
 export function composePrompt(p: P, context: PromptContext): string {
   const base = loadPromptFragment("system/base.prompt")
   const roleKey = resolveRole(p.role)
   const roleFragment = loadPromptFragment(`roles/${roleKey}.prompt`)
-  const districtFragment = loadPromptFragment(`districts/${p.district}.prompt`)
-  const groupFragment = loadPromptFragment(`groups/${p.group}.prompt`)
+  const districtFragment = loadPromptFragment(`districts/${promptName(p.district)}.prompt`)
+  const groupFragment = loadPromptFragment(`groups/${promptName(p.group)}.prompt`)
 
   const allBodies = [base.body, roleFragment.body, districtFragment.body, groupFragment.body].filter(Boolean)
 
