@@ -1,15 +1,21 @@
 import { generateText } from "ai"
 import { createProvider, type LLMProvider } from "../provider/provider"
 import { loadConfig } from "../provider/config"
+import { RateLimiter } from "./rate-limiter"
 
-export async function callLLM(system: string, prompt: string, model = "gpt-4o-mini"): Promise<string> {
+export const rateLimiter = new RateLimiter(5)
+
+export async function callLLM(system: string, prompt: string, model?: string): Promise<string> {
   const config = loadConfig()
   const provider = createProvider(config ?? undefined)
-  const { text } = await generateText({
-    model: provider.languageModel(model),
-    system,
-    prompt,
-  })
+  const modelName = model || config?.model || "gpt-4o-mini"
+  const { text } = await rateLimiter.acquire(() =>
+    generateText({
+      model: provider.languageModel(modelName),
+      system,
+      prompt,
+    }),
+  )
   return text
 }
 
