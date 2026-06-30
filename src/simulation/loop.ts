@@ -9,7 +9,7 @@ import { report } from "./reporter"
 import type { P2PMessage } from "../a2a/types"
 import type { Event, P } from "../world/types"
 import { callLLM } from "../lib/llm"
-import { composePrompt } from "../lib/prompt-loader"
+import { composePrompt, loadPromptFragment } from "../lib/prompt-loader"
 
 export interface RoundResult {
   round: number
@@ -37,10 +37,19 @@ export class Simulation {
     const bus = new MessageBus()
 
     for (const p of world.ps) {
+      const roleFrag = loadPromptFragment(`roles/${p.role}.prompt`)
+      const districtFrag = loadPromptFragment(`districts/${p.district}.prompt`)
+      const groupFrag = loadPromptFragment(`groups/${p.group}.prompt`)
       registry.register({
         id: p.id, name: p.name, description: p.personality,
         district: p.district, group: p.group, role: p.role,
-        communicationStyle: [], topics: world.activeTopics, socialBehavior: p.behavior,
+        communicationStyle: (roleFrag.metadata.speech_style
+          ? [String(roleFrag.metadata.speech_style)]
+          : []).concat(
+          roleFrag.metadata.traits ? (roleFrag.metadata.traits as string[]) : []
+        ),
+        topics: world.activeTopics,
+        socialBehavior: p.behavior,
       })
     }
 

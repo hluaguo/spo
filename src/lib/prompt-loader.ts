@@ -1,12 +1,43 @@
 import fs from "node:fs"
 import path from "node:path"
+import { load as yamlLoad } from "js-yaml"
 import type { P } from "../world/types"
 
 const PROMPTS_DIR = path.resolve(process.cwd(), "prompts")
 
-export function loadPromptFragment(relativePath: string): string {
-  const fullPath = path.join(PROMPTS_DIR, relativePath)
-  return fs.readFileSync(fullPath, "utf-8").trim()
+export interface PromptFragment {
+  metadata: Record<string, unknown>
+  body: string
+}
+
+export function parseYamlFrontmatter(content: string): PromptFragment {
+  const trimmed = content.trimStart()
+  if (!trimmed.startsWith("---")) {
+    return { metadata: {}, body: trimmed }
+  }
+  const endIndex = trimmed.indexOf("---", 3)
+  if (endIndex === -1) {
+    return { metadata: {}, body: trimmed }
+  }
+  const yamlBlock = trimmed.slice(3, endIndex).trim()
+  const body = trimmed.slice(endIndex + 3).trim()
+  let metadata: Record<string, unknown> = {}
+  try {
+    metadata = (yamlLoad(yamlBlock) as Record<string, unknown>) || {}
+  } catch {
+    metadata = {}
+  }
+  return { metadata, body }
+}
+
+export function loadPromptFragment(relativePath: string): PromptFragment {
+  try {
+    const fullPath = path.join(PROMPTS_DIR, relativePath)
+    const content = fs.readFileSync(fullPath, "utf-8")
+    return parseYamlFrontmatter(content)
+  } catch {
+    return { metadata: {}, body: "" }
+  }
 }
 
 export interface PromptContext {
@@ -20,9 +51,9 @@ export function composePrompt(p: P, context: PromptContext): string {
   const districtFragment = loadPromptFragment(`districts/${p.district}.prompt`)
   const groupFragment = loadPromptFragment(`groups/${p.group}.prompt`)
 
-  const allFragments = [base, roleFragment, districtFragment, groupFragment].filter(Boolean)
+  const allBodies = [base.body, roleFragment.body, districtFragment.body, groupFragment.body].filter(Boolean)
 
-  return allFragments
+  return allBodies
     .join("\n\n")
     .replace(/\{\{name\}\}/g, p.name)
     .replace(/\{\{district\}\}/g, p.district)
