@@ -52,25 +52,25 @@ describe("World presets", () => {
     expect(preset!.ps).toHaveLength(15)
   })
 
-  it("returns SU preset with correct structure (50 diverse Ps)", () => {
+  it("returns SU preset with correct structure (70 diverse Ps)", () => {
     const preset = getPreset("su")
     expect(preset).toBeTruthy()
     expect(preset!.name).toBe("SU")
     expect(preset!.districts).toHaveLength(5)
     expect(preset!.groups).toHaveLength(5)
-    expect(preset!.ps).toHaveLength(50)
+    expect(preset!.ps).toHaveLength(70)
   })
 
-  it("returns Anihc preset with correct structure (50 diverse Ps)", () => {
+  it("returns Anihc preset with correct structure (70 diverse Ps)", () => {
     const preset = getPreset("anihc")
     expect(preset).toBeTruthy()
     expect(preset!.name).toBe("Anihc")
     expect(preset!.districts).toHaveLength(5)
     expect(preset!.groups).toHaveLength(5)
-    expect(preset!.ps).toHaveLength(50)
+    expect(preset!.ps).toHaveLength(70)
   })
 
-  it("SU and Anihc presets have unique IDs across all Ps", () => {
+  it("SU and Anihc presets have 140 unique IDs across all Ps", () => {
     const su = getPreset("su")!
     const anihc = getPreset("anihc")!
     const suIds = su.ps.map((p) => p.id)
