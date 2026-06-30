@@ -120,7 +120,3 @@ export function getPreset(name: string, scale?: string): (Partial<World> & { nam
   }
 }
 
-// Stub for LLM world generation — will be implemented in a follow-up task.
-export function generateWorld(_description: string, _manager: unknown): never {
-  throw new Error("LLM world generation not yet implemented")
-}
