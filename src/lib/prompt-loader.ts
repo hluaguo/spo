@@ -15,12 +15,12 @@ export function parseYamlFrontmatter(content: string): PromptFragment {
   if (!trimmed.startsWith("---")) {
     return { metadata: {}, body: trimmed }
   }
-  const endIndex = trimmed.indexOf("---", 3)
+  const endIndex = trimmed.indexOf("\n---", 3)
   if (endIndex === -1) {
     return { metadata: {}, body: trimmed }
   }
   const yamlBlock = trimmed.slice(3, endIndex).trim()
-  const body = trimmed.slice(endIndex + 3).trim()
+  const body = trimmed.slice(endIndex + 4).trim()
   let metadata: Record<string, unknown> = {}
   try {
     metadata = (yamlLoad(yamlBlock) as Record<string, unknown>) || {}

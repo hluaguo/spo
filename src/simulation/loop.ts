@@ -38,8 +38,6 @@ export class Simulation {
 
     for (const p of world.ps) {
       const roleFrag = loadPromptFragment(`roles/${p.role}.prompt`)
-      const districtFrag = loadPromptFragment(`districts/${p.district}.prompt`)
-      const groupFrag = loadPromptFragment(`groups/${p.group}.prompt`)
       registry.register({
         id: p.id, name: p.name, description: p.personality,
         district: p.district, group: p.group, role: p.role,

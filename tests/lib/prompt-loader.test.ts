@@ -20,6 +20,16 @@ You are a debater.`
     expect(result.metadata).toEqual({})
     expect(result.body).toBe("You are a debater.")
   })
+
+  it("handles --- in body text without splitting", () => {
+    const content = `---
+traits: [analytical]
+---
+You are a debater — pros --- and cons.`
+    const result = parseYamlFrontmatter(content)
+    expect(result.metadata).toEqual({ traits: ["analytical"] })
+    expect(result.body).toBe("You are a debater — pros --- and cons.")
+  })
 })
 
 describe("loadPromptFragment", () => {
