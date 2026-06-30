@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from "./cli/commands"
 import { WorldManager } from "./world/manager"
+import { getPreset } from "./world/presets"
 import { Simulation } from "./simulation/loop"
 import { saveConfig, loadConfig } from "./provider/config"
 import { logger } from "./lib/logger"
@@ -14,8 +15,16 @@ async function main() {
   switch (options.command) {
     case "init": {
       const name = options.args[0] || "default"
-      const world = manager.create(name)
-      logger.success(`World "${world.name}" created (id: ${world.id})`)
+      const preset = getPreset(name)
+      if (preset) {
+        const world = manager.create(preset.name, preset)
+        logger.success(`World "${world.name}" created from preset (id: ${world.id})`)
+        logger.info(`${world.ps.length} Ps across ${world.districts.length} districts`)
+      } else {
+        const world = manager.create(name)
+        logger.success(`World "${world.name}" created (id: ${world.id})`)
+        logger.info("No Ps yet. Use a preset or wait for --generate.")
+      }
       break
     }
     case "list": {
