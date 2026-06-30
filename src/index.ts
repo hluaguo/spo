@@ -84,6 +84,11 @@ async function main() {
       break
     }
     case "generate": {
+      const config = loadConfig()
+      if (!config) {
+        logger.error("No LLM provider configured. Run `spo provider set` first.")
+        process.exit(1)
+      }
       const [description, scaleArg] = options.args
       const scale = scaleArg || options.scale
       const world = await generateWorld(description, manager, scale)
