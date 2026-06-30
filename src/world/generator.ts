@@ -1,17 +1,34 @@
+import { z } from "zod"
 import type { World, District, Group, P } from "./types"
 import type { WorldManager } from "./manager"
-import { callLLMStructured } from "../lib/llm"
+import { callLLMWithTool } from "../lib/llm"
 import { getScale } from "./presets"
 import { loadPromptFragment } from "../lib/prompt-loader"
 import { logger } from "../lib/logger"
 
-interface WorldBlueprint {
-  name: string
-  description: string
-  history: string
-  districts: { id?: string; name: string; description: string }[]
-  groups: { id?: string; name: string; description: string }[]
-}
+const WorldBlueprintSchema = z.object({
+  name: z.string().describe("Short name for the world"),
+  description: z.string().describe("2-3 sentence world description"),
+  history: z.string().describe("Paragraph of backstory"),
+  districts: z.array(z.object({
+    id: z.string().describe("Short kebab-case id"),
+    name: z.string(),
+    description: z.string(),
+  })).min(3).max(4),
+  groups: z.array(z.object({
+    id: z.string().describe("Short kebab-case id"),
+    name: z.string(),
+    description: z.string(),
+  })).min(3).max(4),
+})
+
+const PAgentSchema = z.object({
+  name: z.string().describe("Realistic first name"),
+  role: z.enum(["reactor", "debater", "politician", "mediator", "agitator", "analyst", "influencer", "contrarian", "expert", "follower"]),
+  personality: z.string().describe("2-sentence personality description"),
+  perspective: z.string().describe("2-sentence worldview"),
+  behavior: z.string().describe("1-sentence social engagement style"),
+})
 
 export async function generateWorld(
   description: string,
@@ -23,19 +40,22 @@ export async function generateWorld(
   const worldBuilder = loadPromptFragment("system/world-builder.prompt")
   const pBuilder = loadPromptFragment("system/p-builder.prompt")
 
-  const blueprint = await callLLMStructured<WorldBlueprint>(
+  const blueprint = await callLLMWithTool(
     worldBuilder.body,
     `Generate a world based on this description: ${description}`,
+    "createWorld",
+    "Submit the generated world blueprint",
+    WorldBlueprintSchema,
   )
 
-  const districts: District[] = blueprint.districts.map((d, i) => ({
-    id: d.id || `d-${i + 1}`,
+  const districts: District[] = blueprint.districts.map((d) => ({
+    id: d.id,
     name: d.name,
     description: d.description,
   }))
 
-  const groups: Group[] = blueprint.groups.map((g, i) => ({
-    id: g.id || `g-${i + 1}`,
+  const groups: Group[] = blueprint.groups.map((g) => ({
+    id: g.id,
     name: g.name,
     description: g.description,
   }))
@@ -45,12 +65,12 @@ export async function generateWorld(
   for (const district of districts) {
     for (const group of groups) {
       try {
-        const comboPs = await callLLMStructured<{
-          name: string; role: string; personality: string;
-          perspective: string; behavior: string;
-        }[]>(
+        const comboPs = await callLLMWithTool(
           pBuilder.body,
-          `World: ${blueprint.name} — ${blueprint.description}\nDistrict: ${district.name} (${district.description})\nGroup: ${group.name} (${group.description})\n\nGenerate ${scaleConfig.psPerGroup} P agents with diverse roles. Return a JSON array.`,
+          `World: ${blueprint.name} — ${blueprint.description}\nDistrict: ${district.name} (${district.description})\nGroup: ${group.name} (${group.description})\n\nGenerate ${scaleConfig.psPerGroup} diverse P agents.`,
+          "createAgents",
+          "Submit the generated P agents for this district-group combo",
+          z.array(PAgentSchema),
         )
         for (const pData of comboPs) {
           pIndex++

@@ -1,7 +1,8 @@
-import { generateText } from "ai"
+import { generateText, tool } from "ai"
 import { createProvider, type LLMProvider } from "../provider/provider"
 import { loadConfig } from "../provider/config"
 import { RateLimiter } from "./rate-limiter"
+import type { ZodType } from "zod"
 
 export const rateLimiter = new RateLimiter(5)
 
@@ -19,11 +20,32 @@ export async function callLLM(system: string, prompt: string, model?: string): P
   return text
 }
 
-export async function callLLMStructured<T>(system: string, prompt: string, model = "gpt-4o-mini"): Promise<T> {
-  const text = await callLLM(system, prompt, model)
-  try {
-    return JSON.parse(text) as T
-  } catch {
-    throw new Error(`LLM returned non-JSON: ${text.slice(0, 200)}`)
-  }
+export async function callLLMWithTool<T>(
+  system: string,
+  prompt: string,
+  toolName: string,
+  toolDescription: string,
+  schema: ZodType<T>,
+  model?: string,
+): Promise<T> {
+  const config = loadConfig()
+  const provider = createProvider(config ?? undefined)
+  const modelName = model || config?.model || "gpt-4o-mini"
+  const { toolCalls } = await rateLimiter.acquire(() =>
+    generateText({
+      model: provider.languageModel(modelName),
+      system,
+      prompt,
+      tools: {
+        [toolName]: tool({
+          description: toolDescription,
+          parameters: schema,
+        }),
+      },
+      maxSteps: 2,
+    }),
+  )
+  const call = toolCalls?.find((tc) => tc.toolName === toolName)
+  if (!call) throw new Error(`LLM did not call tool "${toolName}"`)
+  return call.args as T
 }
