@@ -1,0 +1,89 @@
+import { ARegistry } from "../a2a/registry";
+import { MessageBus } from "../a2a/bus";
+import { awaken } from "./awaken";
+import { opine } from "./opine";
+import { discuss } from "./discuss";
+import { evolve } from "./evolve";
+import { report } from "./reporter";
+import { callLLM } from "../lib/llm";
+import { composePrompt } from "../lib/prompt-loader";
+export class Simulation {
+    manager;
+    constructor(manager) {
+        this.manager = manager;
+    }
+    async run(worldId, eventInput, rounds) {
+        const world = this.manager.load(worldId);
+        if (!world)
+            throw new Error(`World ${worldId} not found`);
+        const event = {
+            id: `e-${Date.now()}`,
+            type: "user-input",
+            content: eventInput,
+            timestamp: Date.now(),
+        };
+        this.manager.addEvent(worldId, event);
+        const registry = new ARegistry();
+        const bus = new MessageBus();
+        for (const p of world.ps) {
+            registry.register({
+                id: p.id, name: p.name, description: p.personality,
+                district: p.district, group: p.group, role: p.role,
+                communicationStyle: [], topics: world.activeTopics, socialBehavior: p.behavior,
+            });
+        }
+        const results = [];
+        for (let i = 0; i < rounds; i++) {
+            const awakened = await awaken(world, event, registry, async (ps, ev) => {
+                const response = await callLLM("You are a simulation director. Select which agents would react to this event. Return a JSON array of agent ids.", `Event: ${ev.content}\nAgents: ${JSON.stringify(ps.map((p) => ({ id: p.id, role: p.role, personality: p.personality })))}`);
+                try {
+                    const selected = JSON.parse(response);
+                    return ps.filter((p) => selected.includes(p.id));
+                }
+                catch {
+                    return ps.slice(0, Math.ceil(ps.length / 2));
+                }
+            });
+            const opinions = await opine(awakened, event, async (p, ev, context) => {
+                const prompt = composePrompt(p, {
+                    worldHistory: world.history || "Nothing notable yet.",
+                    activeTopics: world.activeTopics,
+                });
+                const response = await callLLM(prompt, `Event: ${ev.content}\nWhat is your opinion?`);
+                return { pId: p.id, content: response, type: "opinion" };
+            });
+            let allMessages = [];
+            if (opinions.length >= 2) {
+                allMessages = await discuss(bus, registry, opinions, event.id, async (ops) => {
+                    const response = await callLLM("You are a discussion moderator. Given these opinions, generate debate responses between agents. Return a JSON array of messages.", JSON.stringify(ops));
+                    try {
+                        return JSON.parse(response);
+                    }
+                    catch {
+                        return [];
+                    }
+                });
+            }
+            const updatedPs = await evolve(world.ps, allMessages, async (p, msgs) => {
+                const response = await callLLM(composePrompt(p, {
+                    worldHistory: world.history || "Nothing notable.",
+                    activeTopics: world.activeTopics,
+                }), `You heard these messages: ${msgs.map((m) => `${m.from}: ${m.content}`).join("\n")}\nHas your stance changed? Respond with your new stance.`);
+                return {
+                    ...p,
+                    stance: response,
+                    memory: [...p.memory.slice(-20), `Round ${i + 1}: ${response}`],
+                };
+            });
+            world.ps = updatedPs;
+            const summary = await report(world, opinions, allMessages, async (context) => {
+                return callLLM("You are an impartial reporter summarizing a week of public opinion.", context);
+            });
+            world.history = summary;
+            world.activeTopics = [eventInput.slice(0, 50)];
+            results.push({ round: i + 1, opinions, messages: allMessages, summary });
+        }
+        this.manager.save(world);
+        return results;
+    }
+}

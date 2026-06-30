@@ -1,3 +1,5 @@
+import type { RelationshipEdge } from "../simulation/relationship"
+
 export interface District {
   id: string
   name: string
@@ -34,6 +36,7 @@ export interface P extends Record<string, unknown> {
   behavior: string
   stances: Stance[]
   memory: string[]
+  relationshipSummary?: string
 }
 
 export function getStanceSummary(stances: Stance[]): string {
@@ -51,4 +54,5 @@ export interface World {
   timeline: Event[]
   activeTopics: string[]
   history: string
+  relationshipEdges?: RelationshipEdge[]
 }

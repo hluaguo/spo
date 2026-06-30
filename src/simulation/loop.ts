@@ -5,6 +5,7 @@ import { awaken } from "./awaken"
 import { opine, type Opinion } from "./opine"
 import { discuss } from "./discuss"
 import { evolve } from "./evolve"
+import { RelationshipGraph } from "./relationship"
 import { report } from "./reporter"
 import type { P2PMessage } from "../a2a/types"
 import type { Event, P, Stance } from "../world/types"
@@ -35,6 +36,9 @@ export class Simulation {
 
     const registry = new ARegistry()
     const bus = new MessageBus()
+    const relGraph = world.relationshipEdges
+      ? RelationshipGraph.fromEdges(world.relationshipEdges)
+      : new RelationshipGraph()
 
     for (const p of world.ps) {
       const roleFrag = loadPromptFragment(`roles/${p.role}.prompt`)
@@ -79,10 +83,16 @@ export class Simulation {
 
       let allMessages: P2PMessage[] = []
       if (opinions.length >= 2) {
-        allMessages = await discuss(bus, registry, opinions, event.id, async (ops) => {
+        allMessages = await discuss(bus, registry, opinions, event.id, relGraph, async (ctx) => {
+          const opinionIds = ctx.opinions.map((o) => o.pId)
+          const pContexts = opinionIds.map((id) => {
+            const allies = ctx.graph.findAllies(id)
+            const rivals = ctx.graph.findRivals(id)
+            return `${id}: allies=[${allies.join(",")}] rivals=[${rivals.join(",")}]`
+          }).join("\n")
           const response = await callLLM(
-            "You are a discussion moderator. Given these opinions, generate debate responses between agents. Return a JSON array of messages.",
-            JSON.stringify(ops),
+            "You are a discussion moderator. Given these opinions and relationship contexts, generate debate responses between agents. Return a JSON array of messages.",
+            `${pContexts}\n${JSON.stringify(ctx.opinions)}`,
           )
           try {
             return JSON.parse(response) as P2PMessage[]
@@ -112,6 +122,31 @@ export class Simulation {
       })
 
       world.ps = updatedPs
+
+      for (const p of updatedPs) {
+        for (const other of updatedPs) {
+          if (other.id === p.id) continue
+          let agreements = 0
+          let disagreements = 0
+          for (const stance of p.stances) {
+            const otherStance = other.stances.find((s) => s.topic === stance.topic)
+            if (!otherStance) continue
+            const diff = Math.abs(stance.confidence - otherStance.confidence)
+            if (diff < 0.3) agreements++
+            else if (diff > 0.7) disagreements++
+          }
+          if (agreements > disagreements) {
+            relGraph.setAffinity(p.id, other.id, 1, `agreed on ${agreements} topics`)
+          } else if (disagreements > agreements) {
+            relGraph.setAffinity(p.id, other.id, -1, `disagreed on ${disagreements} topics`)
+          }
+        }
+      }
+
+      for (const p of updatedPs) {
+        p.relationshipSummary = relGraph.summarize(p.id)
+      }
+      world.relationshipEdges = relGraph.toEdges()
 
       const summary = await report(
         world,
