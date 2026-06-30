@@ -7,6 +7,7 @@ export interface CLIOptions {
   rounds: number
   outPath?: string
   concurrency: number
+  scale?: string
   args: string[]
 }
 
@@ -50,8 +51,9 @@ export function parseArgs(argv: string[]): CLIOptions {
   program
     .command("init <name>")
     .description("Create a new world (or use a preset name)")
-    .action((name: string) => {
-      throw new ParseResult({ command: "init", args: [name], rounds: 1, concurrency: parseConcurrency(argv) })
+    .option("--scale <scale>", "Population scale (small|medium|large)")
+    .action((name: string, opts: { scale?: string }) => {
+      throw new ParseResult({ command: "init", args: [name], rounds: 1, concurrency: parseConcurrency(argv), scale: opts.scale })
     })
 
   program

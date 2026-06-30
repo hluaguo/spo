@@ -18,7 +18,7 @@ async function main() {
   switch (options.command) {
     case "init": {
       const name = options.args[0] || "default"
-      const preset = getPreset(name)
+      const preset = getPreset(name, options.scale)
       if (preset) {
         const world = manager.create(preset.name, preset)
         logger.success(`World "${world.name}" created from preset (id: ${world.id})`)
