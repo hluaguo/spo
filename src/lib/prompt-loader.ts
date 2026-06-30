@@ -46,9 +46,31 @@ export interface PromptContext {
   stances?: string
 }
 
+const ROLE_FALLBACK_KEYWORDS: [string[], string][] = [
+  [["analyst", "investigator", "budget", "data", "inventory", "payroll", "billing", "claims", "clerk", "inspector", "audit", "accountant", "regulatory", "compliance", "quality", "procurement", "underwriting"], "analyst"],
+  [["politician", "chief", "deputy", "secretary", "strategic", "senator", "commissioner", "secretary", "commissar", "political", "party", "propaganda", "bureau", "councilor", "secretary", "committee", "officer"], "politician"],
+  [["professor", "scientist", "engineer", "doctor", "fellow", "expert", "technologist", "architect", "chemist", "physicist", "logistics", "geologist", "technician", "programmer"], "expert"],
+  [["organizer", "activist", "strike", "agitator", "protest", "rebel", "dissident", "whistleblower"], "agitator"],
+  [["worker", "laborer", "janitor", "cleaner", "maid", "porter", "driver", "rider", "picker", "stocker", "sweeper", "collector", "delivery", "courier", "vendor", "cook", "waiter", "cashier", "salesperson", "guard", "porter"], "follower"],
+  [["diplomat", "negotiator", "liaison", "mediator", "counselor", "ombudsman"], "mediator"],
+  [["skeptic", "critic", "contrarian", "independent"], "contrarian"],
+  [["influencer", "lobbyist", "commentator", "founder", "ceo", "director", "manager", "president", "founder", "executive", "chair", "vp", "partner", "investor", "strategist", "coordinator", "lead", "supervisor"], "influencer"],
+  [["reporter", "journalist", "podcast", "editor", "filmmaker", "blogger", "anchor", "writer", "correspondent"], "reactor"],
+  [["attorney", "advocate", "council", "counsel", "judge", "prosecutor", "defender"], "debater"],
+]
+
+function resolveRole(key: string): string {
+  const lower = key.toLowerCase().replace(/[\s_-]/g, "")
+  for (const [keywords, fallback] of ROLE_FALLBACK_KEYWORDS) {
+    if (keywords.some((kw) => lower.includes(kw))) return fallback
+  }
+  return key
+}
+
 export function composePrompt(p: P, context: PromptContext): string {
   const base = loadPromptFragment("system/base.prompt")
-  const roleFragment = loadPromptFragment(`roles/${p.role}.prompt`)
+  const roleKey = resolveRole(p.role)
+  const roleFragment = loadPromptFragment(`roles/${roleKey}.prompt`)
   const districtFragment = loadPromptFragment(`districts/${p.district}.prompt`)
   const groupFragment = loadPromptFragment(`groups/${p.group}.prompt`)
 

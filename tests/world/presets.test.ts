@@ -52,27 +52,51 @@ describe("World presets", () => {
     expect(preset!.ps).toHaveLength(15)
   })
 
-  it("returns SU preset with correct structure (70 diverse Ps)", () => {
+  it("returns SU preset with correct structure (medium = 50 Ps)", () => {
     const preset = getPreset("su")
     expect(preset).toBeTruthy()
     expect(preset!.name).toBe("SU")
     expect(preset!.districts).toHaveLength(5)
     expect(preset!.groups).toHaveLength(5)
+    expect(preset!.ps).toHaveLength(50)
+  })
+
+  it("returns SU preset with large scale (70 Ps)", () => {
+    const preset = getPreset("su", "large")
+    expect(preset).toBeTruthy()
     expect(preset!.ps).toHaveLength(70)
   })
 
-  it("returns Anihc preset with correct structure (70 diverse Ps)", () => {
+  it("returns SU preset with small scale (30 Ps)", () => {
+    const preset = getPreset("su", "small")
+    expect(preset).toBeTruthy()
+    expect(preset!.ps).toHaveLength(30)
+  })
+
+  it("returns Anihc preset with correct structure (medium = 50 Ps)", () => {
     const preset = getPreset("anihc")
     expect(preset).toBeTruthy()
     expect(preset!.name).toBe("Anihc")
     expect(preset!.districts).toHaveLength(5)
     expect(preset!.groups).toHaveLength(5)
+    expect(preset!.ps).toHaveLength(50)
+  })
+
+  it("returns Anihc preset with large scale (70 Ps)", () => {
+    const preset = getPreset("anihc", "large")
+    expect(preset).toBeTruthy()
     expect(preset!.ps).toHaveLength(70)
   })
 
-  it("SU and Anihc presets have 140 unique IDs across all Ps", () => {
-    const su = getPreset("su")!
-    const anihc = getPreset("anihc")!
+  it("returns Anihc preset with small scale (30 Ps)", () => {
+    const preset = getPreset("anihc", "small")
+    expect(preset).toBeTruthy()
+    expect(preset!.ps).toHaveLength(30)
+  })
+
+  it("SU and Anihc presets have unique IDs across all Ps", () => {
+    const su = getPreset("su", "large")!
+    const anihc = getPreset("anihc", "large")!
     const suIds = su.ps.map((p) => p.id)
     const anihcIds = anihc.ps.map((p) => p.id)
     const allIds = [...suIds, ...anihcIds]

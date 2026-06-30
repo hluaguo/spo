@@ -114,7 +114,7 @@ export const presets: Preset[] = [
       { id: "g-us-4", name: "Media & Academia", description: "Universities, journalism, think tanks" },
       { id: "g-us-5", name: "Defense & Foreign Policy", description: "Pentagon, State Dept, defense contractors" },
     ],
-    createPsFn: () => [
+    createPsFn: (scale) => { const _ps = [
       // Northeast Corridor / Federal Administration
       {
         id: "us-ne-1",
@@ -973,7 +973,10 @@ export const presets: Preset[] = [
         stances: [],
         memory: [],
       },
-    ],
+    ];
+    const count = scale.psPerGroup >= 5 ? 70 : scale.psPerGroup >= 3 ? 50 : 30;
+    return _ps.slice(0, count);
+  },
   },
   {
     name: "Anihc",
@@ -991,7 +994,7 @@ export const presets: Preset[] = [
       { id: "g-cn-4", name: "Rural & Migrant Workers", description: "Agriculture, factory labor, internal migrants" },
       { id: "g-cn-5", name: "People's Liberation Army", description: "Military, security, foreign influence" },
     ],
-    createPsFn: () => [
+    createPsFn: (scale) => { const _ps = [
       // Beijing / Chinese Communist Party
       {
         id: "cn-bj-1",
@@ -1847,7 +1850,10 @@ export const presets: Preset[] = [
         stances: [],
         memory: [],
       },
-    ],
+    ];
+    const count = scale.psPerGroup >= 5 ? 70 : scale.psPerGroup >= 3 ? 50 : 30;
+    return _ps.slice(0, count);
+  },
   },
 ]
 
