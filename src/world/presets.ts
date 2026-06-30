@@ -54,7 +54,7 @@ function createPs(roles: string[], prefix: string, district: string, group: stri
         "You enjoy debating opposing views.",
         "You follow your group's consensus.",
       ][idx % 5],
-      stance: "neutral",
+      stances: [],
       memory: [],
     } as P)
   }

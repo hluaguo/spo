@@ -17,6 +17,12 @@ export interface Event {
   timestamp: number
 }
 
+export interface Stance {
+  topic: string
+  position: string
+  confidence: number
+}
+
 export interface P extends Record<string, unknown> {
   id: string
   name: string
@@ -26,8 +32,13 @@ export interface P extends Record<string, unknown> {
   personality: string
   perspective: string
   behavior: string
-  stance: string
+  stances: Stance[]
   memory: string[]
+}
+
+export function getStanceSummary(stances: Stance[]): string {
+  if (stances.length === 0) return "neutral"
+  return stances.map((s) => `${s.topic}: ${s.position} (${Math.round(s.confidence * 100)}%)`).join("; ")
 }
 
 export interface World {

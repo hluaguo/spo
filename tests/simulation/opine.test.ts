@@ -7,7 +7,7 @@ describe("opine", () => {
     const ps: P[] = [
       { id: "p-1", name: "Alex", role: "reactor", district: "urban", group: "a",
         personality: "skeptical", perspective: "pro-regulation", behavior: "quiet",
-        stance: "neutral", memory: [] },
+        stances: [], memory: [] },
     ]
     const event: Event = { id: "e-1", type: "user-input", content: "Tax increase", timestamp: 1 }
     const mockGenerate = async (p: P, ev: Event) => ({

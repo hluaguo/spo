@@ -12,10 +12,10 @@ describe("awaken", () => {
       ps: [
         { id: "p-1", name: "Alex", role: "reactor", district: "urban", group: "a",
           personality: "skeptical", perspective: "pro-regulation", behavior: "quiet",
-          stance: "neutral", memory: [] },
+          stances: [], memory: [] },
         { id: "p-2", name: "Kim", role: "reactor", district: "rural", group: "b",
           personality: "enthusiastic", perspective: "pro-growth", behavior: "talkative",
-          stance: "neutral", memory: [] },
+          stances: [], memory: [] },
       ],
       timeline: [], activeTopics: [], history: "",
     }

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from "node:fs"
 import { parseArgs } from "./cli/commands"
+import { getStanceSummary } from "./world/types"
 import { rateLimiter } from "./lib/llm"
 import { WorldManager } from "./world/manager"
 import { getPreset } from "./world/presets"
@@ -152,7 +153,7 @@ async function main() {
       md += `## Agents\n\n`
       for (const p of world.ps) {
         md += `- **${p.id}** (${p.name}): ${p.role} in ${p.district} (${p.group})\n`
-        md += `  - Stance: ${p.stance}\n`
+        md += `  - Stance: ${getStanceSummary(p.stances)}\n`
         md += `  - Personality: ${p.personality}\n`
       }
       md += `\n## Timeline\n\n`

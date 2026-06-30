@@ -8,7 +8,7 @@ describe("evolve", () => {
     const ps: P[] = [
       { id: "p-1", name: "Alex", role: "reactor", district: "urban", group: "a",
         personality: "easily persuaded", perspective: "open-minded", behavior: "flexible",
-        stance: "supports tax", memory: [] },
+        stances: [{ topic: "general", position: "supports tax", confidence: 0.5 }], memory: [] },
     ]
     const messages: P2PMessage[] = [
       { id: "m-1", from: "p-2", to: "p-1", type: "rebuttal",
@@ -16,11 +16,11 @@ describe("evolve", () => {
     ]
     const mockUpdate = async (p: P, msgs: P2PMessage[]) => ({
       ...p,
-      stance: "opposes tax",
+      stances: [{ topic: "general", position: "opposes tax", confidence: 0.5 }],
       memory: [...p.memory, "Heard argument: taxes hurt the poor"],
     })
     const updated = await evolve(ps, messages, mockUpdate)
-    expect(updated[0].stance).toBe("opposes tax")
+    expect(updated[0].stances[0].position).toBe("opposes tax")
     expect(updated[0].memory).toHaveLength(1)
   })
 })

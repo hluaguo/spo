@@ -101,7 +101,7 @@ export class Simulation {
         )
         return {
           ...p,
-          stance: response,
+          stances: [{ topic: "general", position: response, confidence: 0.5 }],
           memory: [...p.memory.slice(-20), `Round ${i + 1}: ${response}`],
         }
       })

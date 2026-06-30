@@ -19,7 +19,7 @@ describe("Simulation", () => {
     manager.addP(world.id, {
       id: "p-1", name: "Alex", role: "reactor", district: "Urban", group: "Activists",
       personality: "skeptical", perspective: "pro-regulation", behavior: "quiet",
-      stance: "neutral", memory: [],
+      stances: [], memory: [],
     })
 
     const results = await sim.run(world.id, "New tax policy announced", 2)

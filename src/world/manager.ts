@@ -45,7 +45,15 @@ export class WorldManager {
   load(id: string): World | null {
     try {
       const data = fs.readFileSync(this.filePath(id), "utf-8")
-      return JSON.parse(data) as World
+      const world = JSON.parse(data) as World
+      for (const p of world.ps) {
+        if ((p as any).stance && !(p as any).stances) {
+          (p as any).stances = [{ topic: "general", position: (p as any).stance, confidence: 0.5 }]
+          delete (p as any).stance
+        }
+        if (!(p as any).stances) (p as any).stances = []
+      }
+      return world
     } catch {
       return null
     }

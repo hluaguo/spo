@@ -1,5 +1,15 @@
 import { describe, it, expect } from "vitest"
-import type { P, World, Event } from "../../src/world/types"
+import type { P, Stance, World, Event } from "../../src/world/types"
+
+describe("Stance", () => {
+  it("has topic, position, and confidence", () => {
+    const s: Stance = { topic: "economy", position: "Supports tax cuts", confidence: 0.8 }
+    expect(s.topic).toBe("economy")
+    expect(s.position).toBe("Supports tax cuts")
+    expect(s.confidence).toBeGreaterThanOrEqual(0)
+    expect(s.confidence).toBeLessThanOrEqual(1)
+  })
+})
 
 describe("World types", () => {
   it("P has prompt-defined personality fields", () => {
@@ -12,11 +22,11 @@ describe("World types", () => {
       personality: "You are skeptical of authority",
       perspective: "You believe regulation protects people",
       behavior: "You're quiet but opinionated",
-      stance: "opposes tax increase",
+      stances: [{ topic: "general", position: "opposes tax increase", confidence: 0.5 }],
       memory: [],
     }
     expect(p.id).toBe("p-1")
-    expect(p.stance).toBe("opposes tax increase")
+    expect(p.stances[0].position).toBe("opposes tax increase")
   })
 
   it("World has districts, groups, ps, timeline", () => {

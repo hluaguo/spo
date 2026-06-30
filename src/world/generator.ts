@@ -83,7 +83,7 @@ export async function generateWorld(
             personality: pData.personality,
             perspective: pData.perspective,
             behavior: pData.behavior,
-            stance: "neutral",
+            stances: [],
             memory: [],
           })
         }

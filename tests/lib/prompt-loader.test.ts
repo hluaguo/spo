@@ -51,7 +51,7 @@ describe("composePrompt", () => {
     const p: P = {
       id: "test-1", name: "Alex", role: "debater", district: "urban",
       group: "activists", personality: "You are passionate.", perspective: "You believe in change.",
-      behavior: "You speak your mind.", stance: "neutral", memory: [],
+      behavior: "You speak your mind.", stances: [], memory: [],
     }
     const result = composePrompt(p, { worldHistory: "Nothing yet.", activeTopics: ["economy"] })
     expect(result).toContain("Alex")
