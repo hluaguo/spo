@@ -2,7 +2,7 @@ import { createOpenAI } from "@ai-sdk/openai"
 import { createAnthropic } from "@ai-sdk/anthropic"
 import type { ProviderConfig } from "./config"
 
-export type LLMProvider = ReturnType<typeof createOpenAI>
+export type LLMProvider = ReturnType<typeof createOpenAI> | ReturnType<typeof createAnthropic>
 
 export function createProvider(config?: ProviderConfig): LLMProvider {
   if (!config) {
