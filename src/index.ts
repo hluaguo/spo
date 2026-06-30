@@ -4,6 +4,7 @@ import { parseArgs } from "./cli/commands"
 import { rateLimiter } from "./lib/llm"
 import { WorldManager } from "./world/manager"
 import { getPreset } from "./world/presets"
+import { generateWorld } from "./world/generator"
 import { Simulation } from "./simulation/loop"
 import { saveConfig, loadConfig } from "./provider/config"
 import { logger } from "./lib/logger"
@@ -80,6 +81,14 @@ async function main() {
       logger.info(`Groups: ${world.groups.length}`)
       logger.info(`Events: ${world.timeline.length}`)
       logger.info(`Active topics: ${world.activeTopics.join(", ") || "none"}`)
+      break
+    }
+    case "generate": {
+      const [description, scaleArg] = options.args
+      const scale = scaleArg || options.scale
+      const world = await generateWorld(description, manager, scale)
+      logger.success(`World "${world.name}" generated (id: ${world.id})`)
+      logger.info(`${world.ps.length} Ps across ${world.districts.length} districts, ${world.groups.length} groups`)
       break
     }
     case "run": {
@@ -161,6 +170,7 @@ async function main() {
       logger.info("spo — Simulated Public Opinion")
       logger.info("Commands:")
       logger.info("  init <name>                  Create a new world")
+      logger.info("  generate <desc> [scale]      Generate a world from a description")
       logger.info("  list                         List worlds")
       logger.info("  <world> <event> <rounds>      Run simulation")
       logger.info("  <world> <event> <rounds> --out <file>  Run + save transcript")

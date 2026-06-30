@@ -29,7 +29,7 @@ export function parseArgs(argv: string[]): CLIOptions {
 
   // Handle default "spo <world> <event> <rounds>" before commander
   // (can't rely on commander for this since event is multi-word)
-  if (cmd && !["init", "list", "provider", "status", "transcript", "help", "--help", "-h"].includes(cmd)) {
+  if (cmd && !["init", "list", "provider", "status", "transcript", "generate", "help", "--help", "-h"].includes(cmd)) {
     const event = rest[0] || ""
     const roundsArg = rest[1]
     const rounds = Math.max(1, parseInt(roundsArg || "1", 10) || 1)
@@ -68,6 +68,13 @@ export function parseArgs(argv: string[]): CLIOptions {
     .description("Show world details")
     .action((world: string) => {
       throw new ParseResult({ command: "status", world, rounds: 1, args: [world], concurrency: parseConcurrency(argv) })
+    })
+
+  program
+    .command("generate <description> [scale]")
+    .description("Generate a world from a description")
+    .action((description: string, scale?: string) => {
+      throw new ParseResult({ command: "generate", args: scale ? [description, scale] : [description], rounds: 1, concurrency: parseConcurrency(argv) })
     })
 
   program
