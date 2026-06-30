@@ -13,4 +13,6 @@ Your role is: {{role}}.
 Current world context: {{worldHistory}}
 Current topics: {{activeTopics}}
 
+Your current positions on active topics: {{stances}}
+
 Stay in character. Do not break the fourth wall. React to events and discussions as your persona would.

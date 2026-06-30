@@ -43,6 +43,7 @@ export function loadPromptFragment(relativePath: string): PromptFragment {
 export interface PromptContext {
   worldHistory: string
   activeTopics: string[]
+  stances?: string
 }
 
 export function composePrompt(p: P, context: PromptContext): string {
@@ -64,4 +65,5 @@ export function composePrompt(p: P, context: PromptContext): string {
     .replace(/\{\{behavior\}\}/g, p.behavior)
     .replace(/\{\{worldHistory\}\}/g, context.worldHistory)
     .replace(/\{\{activeTopics\}\}/g, context.activeTopics.join(", "))
+    .replace(/\{\{stances\}\}/g, context.stances || "No current stances.")
 }

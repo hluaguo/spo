@@ -7,7 +7,7 @@ import { discuss } from "./discuss"
 import { evolve } from "./evolve"
 import { report } from "./reporter"
 import type { P2PMessage } from "../a2a/types"
-import type { Event, P } from "../world/types"
+import type { Event, P, Stance } from "../world/types"
 import { callLLM } from "../lib/llm"
 import { composePrompt, loadPromptFragment } from "../lib/prompt-loader"
 
@@ -67,12 +67,13 @@ export class Simulation {
         }
       })
 
-      const opinions = await opine(awakened, event, async (p, ev, context) => {
+      const opinions = await opine(awakened, event, async (p, ev, context, topics) => {
         const prompt = composePrompt(p, {
           worldHistory: world.history || "Nothing notable yet.",
           activeTopics: world.activeTopics,
+          stances: p.stances.map((s) => `${s.topic}: ${s.position}`).join("\n"),
         })
-        const response = await callLLM(prompt, `Event: ${ev.content}\nWhat is your opinion?`)
+        const response = await callLLM(prompt, `Event: ${ev.content}\nConsidering your current positions, what is your opinion?`)
         return { pId: p.id, content: response, type: "opinion" }
       })
 
@@ -91,17 +92,21 @@ export class Simulation {
         })
       }
 
-      const updatedPs = await evolve(world.ps, allMessages, async (p, msgs) => {
+      const updatedPs = await evolve(world.ps, allMessages, async (p, msgs, currentStances) => {
         const response = await callLLM(
           composePrompt(p, {
             worldHistory: world.history || "Nothing notable.",
             activeTopics: world.activeTopics,
+            stances: p.stances.map((s) => `${s.topic}: ${s.position}`).join("\n"),
           }),
-          `You heard these messages: ${msgs.map((m) => `${m.from}: ${m.content}`).join("\n")}\nHas your stance changed? Respond with your new stance.`,
+          `You heard these messages: ${msgs.map((m) => `${m.from}: ${m.content}`).join("\n")}\nHas any of your positions changed? Respond with a JSON array of { topic, position, confidence }.`,
         )
+        const newStances = (() => {
+          try { return JSON.parse(response) as Stance[] } catch { return p.stances }
+        })()
         return {
           ...p,
-          stances: [{ topic: "general", position: response, confidence: 0.5 }],
+          stances: newStances,
           memory: [...p.memory.slice(-20), `Round ${i + 1}: ${response}`],
         }
       })

@@ -6,7 +6,7 @@ export interface Opinion {
   type: "opinion" | "rebuttal" | "proposal" | "challenge" | "support" | "question"
 }
 
-type OpinionGenerator = (p: P, event: Event, contextMessages: string[]) => Promise<Opinion>
+type OpinionGenerator = (p: P, event: Event, contextMessages: string[], topics: string[]) => Promise<Opinion>
 
 export async function opine(
   ps: P[],
@@ -14,5 +14,5 @@ export async function opine(
   generateOpinion: OpinionGenerator,
   contextMessages: string[] = [],
 ): Promise<Opinion[]> {
-  return Promise.all(ps.map((p) => generateOpinion(p, event, contextMessages)))
+  return Promise.all(ps.map((p) => generateOpinion(p, event, contextMessages, p.stances.map((s) => s.topic))))
 }
