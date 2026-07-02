@@ -12,8 +12,8 @@ export interface CLIOptions {
   args: string[]
 }
 
-class ParseResult {
-  constructor(public options: CLIOptions) {}
+function makeDefault(overrides: Partial<CLIOptions> = {}): CLIOptions {
+  return { command: "help", rounds: 1, concurrency: 5, args: [], ...overrides }
 }
 
 function parseConcurrency(argv: string[]): number {
@@ -30,26 +30,19 @@ export function parseArgs(argv: string[]): CLIOptions {
   const cleanArgv = argv.filter((arg) => arg !== "--tui")
   const [cmd, ...rest] = cleanArgv
 
+  // Bare `spo --tui`
   if (tui && (!cmd || cmd.startsWith("-"))) {
-    return {
-      command: "run",
-      rounds: 1,
-      concurrency: parseConcurrency(cleanArgv),
-      tui,
-      args: [],
-    }
+    return makeDefault({ command: "run", tui: true, concurrency: parseConcurrency(cleanArgv) })
   }
 
-  // Handle default "spo <world> <event> <rounds>" before commander
-  // (can't rely on commander for this since event is multi-word)
+  // Bare `spo <world> <event> <rounds>` — first token isn't a known command
   if (cmd && !["init", "list", "provider", "status", "transcript", "generate", "help", "--help", "-h"].includes(cmd)) {
     const event = rest[0] || ""
     const roundsArg = rest[1]
     const rounds = Math.max(1, parseInt(roundsArg || "1", 10) || 1)
-    // Check for --out flag
     const outIdx = rest.indexOf("--out")
     const outPath = outIdx !== -1 && outIdx + 1 < rest.length ? rest[outIdx + 1] : undefined
-    return {
+    return makeDefault({
       command: "run",
       world: cmd,
       event: event === "" ? undefined : event,
@@ -58,45 +51,56 @@ export function parseArgs(argv: string[]): CLIOptions {
       concurrency: parseConcurrency(cleanArgv),
       tui,
       args: [cmd, event, roundsArg || "1"],
-    }
+    })
   }
 
+  // Strip --concurrency from argv before passing to commander (we handle it ourselves)
+  const commanderArgv = argv.filter((_, i, a) => {
+    if (a[i] === "--concurrency") return false
+    if (i > 0 && a[i - 1] === "--concurrency") return false
+    return true
+  })
+
+  // Named commands via commander
+  let result: CLIOptions = makeDefault({ command: "help" })
   const program = new Command()
   program.exitOverride()
   program.showHelpAfterError(false)
-
-  program
-    .name("spo")
-    .description("Simulated Public Opinion — CLI tool")
-    .version("0.1.0")
+  program.name("spo").description("Simulated Public Opinion — CLI tool").version("0.1.0")
 
   program
     .command("init <name>")
     .description("Create a new world (or use a preset name)")
     .option("--scale <scale>", "Population scale (small|medium|large)")
     .action((name: string, opts: { scale?: string }) => {
-      throw new ParseResult({ command: "init", args: [name], rounds: 1, concurrency: parseConcurrency(argv), scale: opts.scale })
+      result = makeDefault({ command: "init", args: [name], rounds: 1, concurrency: parseConcurrency(argv), scale: opts.scale })
     })
 
   program
     .command("list")
     .description("List all worlds")
     .action(() => {
-      throw new ParseResult({ command: "list", rounds: 1, args: [], concurrency: parseConcurrency(argv) })
+      result = makeDefault({ command: "list", rounds: 1, args: [], concurrency: parseConcurrency(argv) })
     })
 
   program
     .command("status <world>")
     .description("Show world details")
     .action((world: string) => {
-      throw new ParseResult({ command: "status", world, rounds: 1, args: [world], concurrency: parseConcurrency(argv) })
+      result = makeDefault({ command: "status", world, rounds: 1, args: [world], concurrency: parseConcurrency(argv) })
     })
 
   program
     .command("generate <description> [scale]")
     .description("Generate a world from a description")
     .action((description: string, scale?: string) => {
-      throw new ParseResult({ command: "generate", args: scale ? [description, scale] : [description], rounds: 1, concurrency: parseConcurrency(argv) })
+      result = makeDefault({
+        command: "generate",
+        args: scale ? [description, scale] : [description],
+        rounds: 1,
+        concurrency: parseConcurrency(argv),
+        scale,
+      })
     })
 
   program
@@ -104,18 +108,16 @@ export function parseArgs(argv: string[]): CLIOptions {
     .description("Export world transcript as markdown")
     .action((world: string, file?: string) => {
       const args = file ? [world, file] : [world]
-      throw new ParseResult({ command: "transcript", world, rounds: 1, args, concurrency: parseConcurrency(argv) })
+      result = makeDefault({ command: "transcript", world, rounds: 1, args, concurrency: parseConcurrency(argv) })
     })
 
-  const providerCmd = program
-    .command("provider")
-    .description("Manage LLM provider")
+  const providerCmd = program.command("provider").description("Manage LLM provider")
 
   providerCmd
     .command("current")
     .description("Show active provider")
     .action(() => {
-      throw new ParseResult({ command: "provider-current", rounds: 1, args: [], concurrency: parseConcurrency(argv) })
+      result = makeDefault({ command: "provider-current", rounds: 1, args: [], concurrency: parseConcurrency(argv) })
     })
 
   providerCmd
@@ -123,18 +125,16 @@ export function parseArgs(argv: string[]): CLIOptions {
     .description("Configure LLM provider (openai|anthropic|openai-compatible)")
     .action((type: string, key: string, extra?: string, model?: string) => {
       const args = [type, key, extra, model].filter((x): x is string => x !== undefined)
-      throw new ParseResult({ command: "provider-set", args, rounds: 1, concurrency: parseConcurrency(argv) })
+      result = makeDefault({ command: "provider-set", args, rounds: 1, concurrency: parseConcurrency(argv) })
     })
 
   try {
-    program.parse(argv, { from: "user" })
-  } catch (e) {
-    if (e instanceof ParseResult) return e.options
-    if (e instanceof Error && (e as any).exitCode === 0) {
-      return { command: "help", rounds: 1, args: [], concurrency: parseConcurrency(argv) }
-    }
+    program.parse(commanderArgv, { from: "user" })
+  } catch (e: any) {
+    // commander throws with exitCode 0 for --help, --version
+    if (e?.exitCode === 0) return makeDefault({ command: "help" })
     throw e
   }
 
-  return { command: "help", rounds: 1, args: [], concurrency: parseConcurrency(argv) }
+  return result
 }
