@@ -6,7 +6,22 @@ import type { ZodType } from "zod"
 
 export const rateLimiter = new RateLimiter(5)
 
+interface CacheEntry {
+  text: string
+  at: number
+}
+
+const responseCache = new Map<string, CacheEntry>()
+const CACHE_MAX = 500
+const CACHE_TTL = 5 * 60 * 1000
+
 export async function callLLM(system: string, prompt: string, model?: string): Promise<string> {
+  const key = `${model || ""}|${system}|${prompt}`
+  const hit = responseCache.get(key)
+  if (hit && Date.now() - hit.at < CACHE_TTL) {
+    return hit.text
+  }
+
   const config = loadConfig()
   const provider = createProvider(config ?? undefined)
   const modelName = model || config?.model || "gpt-4o-mini"
@@ -17,6 +32,13 @@ export async function callLLM(system: string, prompt: string, model?: string): P
       prompt,
     }),
   )
+
+  if (responseCache.size >= CACHE_MAX) {
+    const first = responseCache.keys().next().value
+    if (first !== undefined) responseCache.delete(first)
+  }
+  responseCache.set(key, { text, at: Date.now() })
+
   return text
 }
 
