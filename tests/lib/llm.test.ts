@@ -19,8 +19,9 @@ vi.mock("ai", () => ({
 }))
 
 describe("callLLM caching", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks()
+    vi.resetModules()
   })
 
   it("caches identical calls and returns same result without second API call", async () => {
