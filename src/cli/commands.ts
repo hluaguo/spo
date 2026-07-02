@@ -55,7 +55,7 @@ export function parseArgs(argv: string[]): CLIOptions {
   }
 
   // Strip --concurrency from argv before passing to commander (we handle it ourselves)
-  const commanderArgv = argv.filter((_, i, a) => {
+  const commanderArgv = cleanArgv.filter((_, i, a) => {
     if (a[i] === "--concurrency") return false
     if (i > 0 && a[i - 1] === "--concurrency") return false
     return true
